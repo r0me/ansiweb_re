@@ -1,0 +1,152 @@
+/* Keep the original pixel grid. Only the controls reflow. */
+body {
+  background: #202226;
+  color: #dce1e7;
+}
+.ansiweb, .ansiwebhelp {
+  font: 14px/1.4 ui-monospace, "DejaVu Sans Mono", monospace;
+}
+.ansiweb *, .ansiwebhelp * {
+  font-family: inherit;
+  font-size: inherit;
+}
+.ansiweb {
+  margin: clamp(8px, 4vh, 48px) auto;
+  width: min(900px, 100%);
+  display: flow-root;
+  background: #101114;
+  box-shadow: 0 0 0 1px #41464f;
+}
+.ansiweb .header {
+  width: 100%;
+  box-sizing: border-box;
+  background: #101114;
+  border-top: 3px solid #34b0ff;
+  padding: 14px;
+}
+.ansiweb .header > div {
+  margin: 0;
+  height: auto;
+}
+.ansiweb .editnav, .ansiweb .glyph-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 12px;
+}
+.ansiweb .header .editnav {
+  border-bottom: 1px solid #30353b;
+  margin-bottom: 12px;
+}
+.ansiweb .editnav::before {
+  content: "░▒▓ ansiWeb";
+  font-weight: bold;
+  font-size: 21px;
+  color: #56c4ff;
+  margin-right: auto;
+}
+.ansiweb .editnav a, .ansiwebhelp a {
+  float: none;
+  display: inline-block;
+  margin: 0;
+  padding: 6px 12px;
+  background: #34b0ff;
+  color: #07111d;
+  box-shadow: inset 0 -2px #1671ac;
+  font-weight: bold;
+  min-width: 16px;
+  text-align: center;
+}
+.ansiweb .editnav a:hover, .ansiwebhelp a:hover { background: #89dbff; }
+.ansiweb :focus-visible, .ansiwebhelp :focus-visible {
+  outline: 2px solid #ff5;
+  outline-offset: 2px;
+}
+.ansiweb .header span:first-child {
+  float: none;
+  width: auto;
+}
+.ansiweb .glyph-row { min-height: 34px; }
+.ansiweb .glyph-row > span:first-child { min-width: 140px; }
+.ansiweb .header canvas { max-width: 100%; image-rendering: pixelated; }
+.ansiweb .colorselectors {
+  display: grid;
+  grid-template-columns: 146px repeat(16, 1fr) 48px repeat(8, 1fr);
+  align-items: center;
+}
+.ansiweb .colorselectors a {
+  width: auto;
+  height: 26px;
+  border-color: #101114;
+  color: transparent;
+}
+.ansiweb .colorselectors a.selected {
+  outline: 2px solid white;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 4px black;
+  border-style: solid;
+}
+.ansiweb .colorselectors a:hover { outline: 2px solid #fff; z-index: 1; }
+.ansiweb .editstatus:not(:empty) { padding-top: 10px; color: #ff5; }
+.ansiweb .editstatusbutton { color: #56c4ff; cursor: pointer; }
+.ansiweb .maincanvascontainer {
+  width: min(720px, 100%);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ansiweb .maincanvascontainer::-webkit-scrollbar { display: none; }
+.ansiweb canvas { display: block; }
+.ansiweb .cursor, .ansiweb .blockmarker, .ansiweb .previewarea { pointer-events: none; }
+.ansiweb .previewarea { border-color: #56c4ff; background: transparent; opacity: 1; }
+.ansiwebhelp {
+  position: fixed;
+  inset: 0 !important;
+  margin: auto;
+  width: min(680px, 96vw) !important;
+  height: fit-content !important;
+  max-height: 90vh;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 18px;
+  opacity: 1;
+  background: #101114;
+  box-shadow: 0 0 0 100vmax #000a;
+  border: 2px solid #34b0ff;
+}
+.ansiwebhelp h1 { font-size: 20px; margin: 0 0 10px; }
+.ansiwebhelp table { margin-bottom: 16px; border-collapse: collapse; }
+.ansiwebhelp th, .ansiwebhelp td { padding: 5px; border-color: #333; }
+.ansiwebhelp th { color: #56c4ff; }
+@media (max-width: 939px) {
+  .ansiweb { width: min(720px, 100%); }
+  .ansiweb .previewcanvascontainer, .ansiweb .previewarea { display: none; }
+}
+@media (max-width: 719px) {
+  .ansiweb { margin: 0; }
+  .ansiweb .header { padding: 10px; }
+  .ansiweb .editnav::before { width: 100%; }
+  .ansiweb .editnav a { flex-grow: 1; padding: 8px; }
+  .ansiweb .colorselectors { grid-template-columns: 62px repeat(8, 1fr); row-gap: 3px; }
+  .ansiweb .colorselectors span:first-child { grid-row: span 2; }
+  .ansiweb .colorselectors a + span { padding-left: 0; }
+  .ansiweb .colorselectors a { height: 32px; }
+}
+.ansiweb .glyph-row .glyph-bar { flex: 1 1 490px; }
+.ansiweb .glyph-row .glyph-key { flex: 1; }
+@media (max-width: 519px) {
+  .ansiweb .glyph-row .glyph-bar {
+    display: grid;
+    grid-template-columns: 78px repeat(5, 1fr);
+  }
+  .ansiweb .glyph-row .glyph-mode { grid-area: 2 / 1; }
+  .ansiweb .glyph-row .glyph-bar > * { height: 38px; }
+}
+body { overflow-x: clip; }
+.ansiweb .editnav a[aria-disabled=true] {
+  color: #9bafbd;
+  background: #263540;
+  box-shadow: inset 0 -2px #182128;
+  cursor: default;
+}
+.ansiweb .maincanvas { cursor: crosshair; }

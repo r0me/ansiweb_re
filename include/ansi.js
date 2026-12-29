@@ -611,7 +611,7 @@ ansiWeb = function() {
 		var nav = $('<div class="editnav"></div>').appendTo(header);
 
 		this.saveButton = $('<a href="#ansiweb'+this.ansiId+'"> save </a>').appendTo(nav);
-		this.saveButton.click(function() { me.save(); });
+		this.saveButton.click(function() { me.save(); return false; });
 		el = $('<a href="#ansiweb'+this.ansiId+'"> - </a>').appendTo(nav);
 		el.click(function() { me.resizeCanvas(-16*4); });
 		el = $('<a href="#ansiweb'+this.ansiId+'"> + </a>').appendTo(nav);
@@ -659,7 +659,7 @@ ansiWeb = function() {
 		this.updateBlockMarker();
 
 		if (this.dataSet) {
-			this.ansiHeight = this.dataset / 3 / this.columns;
+			this.ansiHeight = Math.ceil(this.dataset / 3 / this.columns);
 			this.mainCanvas.ansiHeight = this.ansiHeight;
 			this.previewCanvas.ansiHeight = this.ansiHeight;
 			this.mainCanvas.draw(this.data);
@@ -749,9 +749,11 @@ ansiWeb = function() {
 	{
 		var offset = this.mainCanvasContainer.offset();
 
+		var left = this.cursorPos.x * this.mainCanvas.font.width - this.mainCanvasContainer[0].scrollLeft;
 		this.cursorElement.css({
+			'visibility': left < 0 || left >= this.mainCanvasContainer[0].clientWidth ? 'hidden' : 'visible',
 			'top' : offset.top + ((this.cursorPos.y) * this.mainCanvas.font.height) - parseInt(this.cursorElement.css('borderTopWidth')),
-			'left' : offset.left + (this.cursorPos.x * this.mainCanvas.font.width) - parseInt(this.cursorElement.css('border-left-width')),
+			'left' : offset.left + left - parseInt(this.cursorElement.css('border-left-width')),
 			'width' : this.mainCanvas.font.width,
 			'height' : this.mainCanvas.font.height});
 	}
@@ -789,7 +791,6 @@ ansiWeb = function() {
 			case this.KEY_LEFT:
 				if (evt.altKey) {
 					this.deleteColumn();
-					window.onbeforeunload = function() { return 'key right'; }
 				} else if (evt.ctrlKey) {
 					this.decCharColor();
 				} else {
@@ -852,8 +853,12 @@ ansiWeb = function() {
 				break;
 			
 			case this.KEY_BACKSPACE:
-				this.cursorPos.x--;
-				this.data[this.cursorPos.x + this.cursorPos.y * this.width] = new this.aChar();			
+				if (this.cursorPos.x > 0) {
+					var x = --this.cursorPos.x, y = this.cursorPos.y + this.scroll;
+					var blank = this.data[x + y * this.width] = new this.aChar();
+					this.mainCanvas.drawCharacter(x, y, blank);
+					this.previewCanvas.drawCharacter(x, y, blank);
+				}
 				break;
 			
 			case this.KEY_HOME:
@@ -914,12 +919,6 @@ ansiWeb = function() {
 					} else if (evt.keyCode - this.KEY_F1 < this.specialCharacterSets[this.currentset].length) {
 						this.insertChar(this.specialCharacterSets[this.currentset][evt.keyCode - this.KEY_F1]);
 					}
-					// no idea how else to stop Safari from reloading (on F5)
-					// or Chrome or Safari from closing the window (ALT/CTRL + F4)
-					window.onbeforeunload = function() { return 'Unfortunately your browser won\'t allow Javascript to suppress the default action triggered by this function key and is attempting to leave the page. If you allow it to do so, all changes will be lost.'; }
-				} else {
-					// reset of onbeforeunload text; could be linked to a status flag so it will only be triggered if there are _unsaved_ changes
-					window.onbeforeunload = function() { return 'Your browser is attempting to leave the page. If you allow it to do so, all changes will be lost.'; }
 				}
 		}
 	}
@@ -933,7 +932,7 @@ ansiWeb = function() {
 		if (this.blockInput) {
 			return;
 		}
-		if (evt.keyCode == this.KEY_SHIFT) {
+		if (evt.keyCode == this.KEY_SHIFT && this.shiftDown) {
 			this.shiftDown = false;
 			if (this.shiftPos.x != this.cursorPos.x || this.shiftPos.y != this.cursorPos.y) {
 				this.setMode(this.MODE_BLOCK_EDIT);
@@ -986,6 +985,7 @@ ansiWeb = function() {
 			case this.KEY_F10:
 			case this.KEY_F11:
 			case this.KEY_F12:
+				if (evt.keyCode >= this.KEY_F1 + this.specialCharacterSets[this.currentset].length) return true;
 				this.onSpecialKey(evt);
 				break;
 
@@ -1014,7 +1014,7 @@ ansiWeb = function() {
 
 					case this.MODE_BLOCK_MOVE_MOVE:
 						switch (key) {
-							case 'P': this.pasteBlockData(this.cursorPos.x, this.cursorPos.y); break;
+							case 'P': this.pasteBlockData(this.cursorPos.x, this.cursorPos.y + this.scroll); break;
 						}
 						break;
 
@@ -1126,7 +1126,7 @@ ansiWeb = function() {
 
 		var charCode = evt.which;
 
-		if (charCode == 0 || this.mode != this.MODE_EDIT || evt.altKey) {
+		if (charCode > 255 || charCode == 0 || this.mode != this.MODE_EDIT || evt.altKey) {
 			return false;
 		}
 
@@ -1177,7 +1177,7 @@ ansiWeb = function() {
 	{
 		var colors = this.colorSelectorElement.children('.backgroundcolor');
 		colors.eq(this.backgroundColor).removeClass('selected');
-		this.backgroundColor = which;
+		this.backgroundColor = Number(which);
 		colors.eq(this.backgroundColor).addClass('selected');
 		this.redrawKeys();
 	}
@@ -1207,7 +1207,7 @@ ansiWeb = function() {
 	{
 		var colors = this.colorSelectorElement.children('.charcolor');
 		colors.eq(this.charColor).removeClass('selected');
-		this.charColor = which;
+		this.charColor = Number(which);
 		colors.eq(this.charColor).addClass('selected');
 		this.redrawKeys();
 	}
@@ -1322,10 +1322,18 @@ ansiWeb = function() {
 			for (var i = 0; i < this.data.length; i++) {
 				this.data[i] = new this.aChar();
 			}
-			this.cursorPos	= new this.vec2();
-			this.shiftPos	= new this.vec2();	
+			this.scroll = 0;
+			this.ansiHeight = this.mainCanvas.ansiHeight = this.previewCanvas.ansiHeight = 1;
+			this.mainCanvasElement.css({top: 0});
+			this.cursorPos = new this.vec2();
+			this.shiftPos = new this.vec2();
+			this.shiftPos.x = -1;
+			this.setMode(this.MODE_EDIT);
+			this.setStatus('');
 			this.blockPos	= new this.vec2();
-			this.blockSize	= new this.vec2();
+			this.blockSize = new this.vec2();
+			this.updateBlockMarker();
+			this.testCursorValid();
 			this.adjustCursorMarker();
 		}
 	}
@@ -1404,31 +1412,21 @@ ansiWeb = function() {
 		return ret;
 	}
 
-	this.resetSaveButton = function()
-	{
-		this.saveButton.html('save');
-	}
-
-	this.save = function()
-	{
-		this.saveButton.html('( saving... )');
-
-		me = this;
-		$.post('/ajax_saveansi/', {
-			data: me.getData(),
-			id: me.ansiId
-		}, function() {
-			me.saveButton.html('( saved \\o/ )');
-			setTimeout('me.resetSaveButton();',2000);
-		});
+	this.save = function() {
+		window.projectFiles.save();
 	}
 
 	this.resizeCanvas = function(size)
 	{
 		var siz = this.mainCanvasContainer.css('height');
-		siz = parseInt(siz.replace('px','')) + size;
+		siz = Math.max(128, Math.min(1600, parseInt(siz) + size));
 		this.mainCanvasContainer.css({'height' : siz});
-		this.height = Math.round(siz / this.mainCanvas.font.height);
+		this.height = Math.floor(siz / this.mainCanvas.font.height);
+		this.cursorPos.y = Math.min(this.cursorPos.y, this.height - 1);
+		this.scroll = Math.min(this.scroll, this.rows - this.height);
+		this.mainCanvasElement.css({top: -this.scroll * this.mainCanvas.font.height});
+		this.testCursorValid();
+		this.adjustCursorMarker();
 	}
 
 	/**
@@ -1519,7 +1517,7 @@ ansiWeb = function() {
 
 		for(var x = 0; x < this.blockSize.x; x++) {
 			for(var y = 0; y < this.blockSize.y; y++) {
-				this.blockData[x + y * this.blockSize.x] = this.data[x + this.blockPos.x + (y + this.blockPos.y) * this.width];
+				this.blockData[x + y * this.blockSize.x] = Object.assign(new this.aChar(), this.data[x + this.blockPos.x + (y + this.blockPos.y) * this.width]);
 			}
 		}
 		this.mainCanvas.copyBlock(this.blockPos.x, this.blockPos.y, this.blockSize.x, this.blockSize.y);
@@ -1536,7 +1534,9 @@ ansiWeb = function() {
 	{
 		for(var cx = 0; cx < this.blockSize.x; cx++) {
 			for(var cy = 0; cy < this.blockSize.y; cy++) {
-				this.data[x + cx + (cy + y) * this.width] = this.blockData[cx + cy * this.blockSize.x];
+				if (x + cx < this.width && y + cy < this.rows) {
+					this.data[x + cx + (cy + y) * this.width] = Object.assign(new this.aChar(), this.blockData[cx + cy * this.blockSize.x]);
+				}
 			}
 		}
 		this.mainCanvas.pasteBlock(x, y);
